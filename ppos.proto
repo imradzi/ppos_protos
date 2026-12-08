@@ -1649,6 +1649,14 @@ service Config {
 	rpc GetDeliverySettings(DeliverySettingsRecord) returns (DeliverySettingsRecord) {}
 	rpc SetDeliverySettings(DeliverySettingsRecord) returns (ReturnStatus) {}
 
+	// Per-outlet auto-publish of all eligible stock items to the mall. The
+	// setting lives in the outlet's TRANSACTION db (like MallListing), so
+	// outlets sharing a master database keep separate options. Saving starts a
+	// synchronous reconcile; ppServer also reconciles on stock writes.
+	rpc GetMallAutoPublishSettings(MallAutoPublishSettings) returns (MallAutoPublishSettings) {}
+	rpc SetMallAutoPublishSettings(MallAutoPublishSettings) returns (MallAutoPublishSyncResult) {}
+	rpc SyncMallAutoPublish(Void) returns (MallAutoPublishSyncResult) {}
+
     rpc GetHostList(Void) returns (HostList) {}
     rpc GetAllAvailableDB(Void) returns (AvailableDBList) {}
 	// Same rows as GetAllAvailableDB but WITHOUT the cloud-hosting expiry
@@ -2500,6 +2508,7 @@ message MallListingRecord {
     string updated_by = 7;
     google.protobuf.Timestamp updated_date = 8;
     repeated string category_ids = 9;           // gateway taxonomy subcategory ids (>=1)
+    bool auto_published = 10;                   // maintained by the auto-publish sync
 }
 
 message MallListingList {
@@ -2542,6 +2551,7 @@ message MallCatalogItem {
     bool purchasable = 16;                      // false for poison / pseudo-poison / non-stock items
     repeated string category_ids = 17;           // gateway taxonomy subcategory ids
     bool is_assembly = 18;                       // has a bill of materials: can be made to order
+    bool auto_published = 19;                    // listing maintained by the auto-publish sync
 }
 
 message MallCatalogItemList {
@@ -2565,6 +2575,32 @@ message MallOutletCatalog {
 message MallServerCatalog {
     wpObject base = 1;
     repeated MallOutletCatalog outlets = 2;
+}
+
+// ── Auto-publish (per outlet) ──────────────────────────────────────────
+// Publishes every eligible stock item (not poison / pseudo-poison, with at
+// least one selling pack priced > 0) to the mall, all under one leaf
+// subcategory. Stored in the outlet's transaction db; ppServer reconciles on
+// stock writes, on save and on an explicit sync.
+message MallAutoPublishSettings {
+    wpObject base = 1;
+    bool enabled = 2;
+    string category_id = 3;     // gateway taxonomy leaf subcategory, opaque to ppServer
+}
+
+message MallAutoPublishSyncResult {
+    wpObject base = 1;
+    bool enabled = 2;
+    string category_id = 3;
+    int32 published = 4;        // auto listings created by this pass
+    int32 updated = 5;          // auto listings re-pointed to the current category
+    int32 removed = 6;          // auto listings deleted (ineligible or disabled)
+    int32 skipped_poison = 7;   // poison / pseudo-poison items skipped
+    int32 skipped_no_price = 8; // items with no priced selling pack
+    int32 excluded = 9;         // hand-unpublished items skipped
+    int32 total_auto = 10;      // auto listings active after the pass
+    string description = 11;
+    bool success = 12;          // false when the setting could not be saved/applied
 }
 
 // ── Online payment gateway messages ────────────────────────────────────
