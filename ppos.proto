@@ -240,6 +240,10 @@ message AssemblyRecord {
 message AssemblyList {
     wpObject base=1;
     repeated AssemblyRecord list=2;
+    // GetSearchAssemblyList paging (request) + total matches (response).
+    int32 limit=3;
+    int32 offset=4;
+    int32 total=5;
 }
 
 message AssemblyRunLineRecord {
@@ -757,6 +761,9 @@ message StringData {
 	// GetSearchStockList publish state: 0 = all, 1 = published (active mall
 	// listing), 2 = unpublished (no active listing).
 	int32 publish_state = 5;
+	// GetSearchStockList paging: 0 = server default (50) / first page.
+	int32 limit = 6;
+	int32 offset = 7;
 }
 
 message IdParameterWithRating {
