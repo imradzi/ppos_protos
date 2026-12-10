@@ -751,6 +751,12 @@ message StringData {
 	string session_key = 1;
 	string string = 2;
 	bool assembly_only = 3;               // GetSearchStockList: only items with a bill of materials
+	// GetSearchStockList assembly dimension: 0 = all, 1 = assemblies only,
+	// 2 = non-assemblies only. Supersedes assembly_only (kept for old callers).
+	int32 assembly_state = 4;
+	// GetSearchStockList publish state: 0 = all, 1 = published (active mall
+	// listing), 2 = unpublished (no active listing).
+	int32 publish_state = 5;
 }
 
 message IdParameterWithRating {
