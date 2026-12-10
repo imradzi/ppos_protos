@@ -2496,7 +2496,9 @@ message DeliverySlotList {
 // Outlet admins publish a selection of stock items to the public web mall
 // for a limited time. Listings live in the outlet's transaction db (per
 // outlet even when a master db is shared). Catalog items are sanitized:
-// no cost data, no poison flags beyond a purchasable hint.
+// no cost data, no poison flags beyond a purchasable hint and the
+// `restricted` marker the gateway needs to hide poison items from shoppers
+// who are not authorised to buy them.
 
 message MallListingRecord {
     wpObject base = 1;
@@ -2548,10 +2550,13 @@ message MallCatalogItem {
     google.protobuf.Timestamp listing_end_date = 13;
     string pack_type_id = 14;                   // listed pack (empty = default selling pack)
     double price = 15;                          // listed pack selling price (0 when not listed)
-    bool purchasable = 16;                      // false for poison / pseudo-poison / non-stock items
+    bool purchasable = 16;                      // sellable: priced pack, and for restricted items an authorised shopper
     repeated string category_ids = 17;           // gateway taxonomy subcategory ids
     bool is_assembly = 18;                       // has a bill of materials: can be made to order
     bool auto_published = 19;                    // listing maintained by the auto-publish sync
+    // Poison / pseudo-poison item. Never shown to an unauthorised shopper and
+    // never in a browse feed: search results and cart repricing only.
+    bool restricted = 20;
 }
 
 message MallCatalogItemList {
@@ -2578,14 +2583,20 @@ message MallServerCatalog {
 }
 
 // ── Auto-publish (per outlet) ──────────────────────────────────────────
-// Publishes every eligible stock item (not poison / pseudo-poison, with at
-// least one selling pack priced > 0) to the mall, all under one leaf
-// subcategory. Stored in the outlet's transaction db; ppServer reconciles on
+// Publishes every eligible stock item (with at least one selling pack priced
+// > 0) to the mall, all under one leaf subcategory. Poison / pseudo-poison
+// items join the eligible set only while allow_controlled_sales is on; they
+// are always served as restricted items (visible to authorised shoppers in
+// search only). Stored in the outlet's transaction db; ppServer reconciles on
 // stock writes, on save and on an explicit sync.
 message MallAutoPublishSettings {
     wpObject base = 1;
     bool enabled = 2;
     string category_id = 3;     // gateway taxonomy leaf subcategory, opaque to ppServer
+    // Allow poison / pseudo-poison items on the mall. Shoppers still need
+    // "Can Receive Poison" on their member/customer record; turning it off
+    // unpublishes every restricted listing.
+    bool allow_controlled_sales = 4;
 }
 
 message MallAutoPublishSyncResult {
@@ -2601,6 +2612,8 @@ message MallAutoPublishSyncResult {
     int32 total_auto = 10;      // auto listings active after the pass
     string description = 11;
     bool success = 12;          // false when the setting could not be saved/applied
+    int32 published_poison = 13; // poison items included (allow_controlled_sales on)
+    bool allow_controlled_sales = 14;
 }
 
 // ── Online payment gateway messages ────────────────────────────────────
@@ -3126,6 +3139,10 @@ message MallShopperRecord {
     // (EntityAttributes under PriceCategoryGroupID). Empty = no category.
     string price_category_id = 13;
     string price_category_name = 14;
+    // "Can Receive Poison" (EntityTerm.canSellPoison): the shopper may buy
+    // restricted (poison / pseudo-poison) mall items while the outlet allows
+    // controlled sales. Mall-created records default to false.
+    bool can_sell_poison = 15;
 }
 
 // Per-outlet pricing tier of one shopper email, used by the gateway to
@@ -3137,6 +3154,8 @@ message MallShopperTier {
     bool is_customer = 4;
     string price_category_id = 5;
     string price_category_name = 6;
+    // Authorises restricted (poison) mall items for this outlet.
+    bool can_sell_poison = 7;
 }
 
 message MallShopperTiersRequest {
