@@ -729,6 +729,11 @@ enum EntityType {
     // any accounting screen.
     // Appended — never renumber the values above.
     ET_Accounting = 13;
+    // Staff role `Mobile-HR`: Human Resources access in the PWA (staff master,
+    // payroll runs, loans and statutory rates). ET_Admin also grants HR access;
+    // statutory-rate edits stay admin-only.
+    // Appended — never renumber the values above.
+    ET_HR = 14;
 }
 message GetAccessibleDBRequest {
     string email = 1;
