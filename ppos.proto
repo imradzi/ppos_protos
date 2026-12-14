@@ -1172,6 +1172,13 @@ message AccountingRecordList {
     repeated AccountingRecord list=2;
 }
 
+message AccountStatementRequest {
+    EntityRecord base=1;
+    string party_type=2;                    // "supplier" | "customer" | "member"
+    google.protobuf.Timestamp from_date=3;  // inclusive from (local start of day)
+    google.protobuf.Timestamp to_date=4;    // inclusive to (local end of day)
+}
+
 message AccountJournalRecord {
     EntityRecord base=1;
     string invoice=2;
@@ -2033,7 +2040,6 @@ service Company {
 
 service Report {
 	rpc GetBillingReport(MenuActionParam) returns (stream BinaryData) {}
-	rpc GetAccountStatementReport(MenuActionParam) returns (stream BinaryData) {}
 }
 
 service Customer {
@@ -2057,6 +2063,9 @@ service Accounting {
 	// PWA accounting: post a customer receipt / supplier payment.
 	rpc RecordCustomerReceipt(RecordPartyPaymentRequest) returns (RecordPartyPaymentResult) {}
 	rpc RecordSupplierPayment(RecordPartyPaymentRequest) returns (RecordPartyPaymentResult) {}
+
+	// Per-party account statement PDF (supplier / customer / member).
+	rpc GetAccountStatementPDF(AccountStatementRequest) returns (stream BinaryData) {}
 
 }
 
