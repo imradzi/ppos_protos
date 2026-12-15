@@ -1023,6 +1023,10 @@ message SalesRecord {
     string recurring_last_error=32;        // last failure, cleared on success
     string recurring_source_id=33;         // template behind a generated held order
     bool auto_produce=34;                  // submit: post the assembly runs
+    // Mall credit-request hold marker (SuspendedSales only). True means the
+    // shopper asked to pay by credit; staff must verify/approve it at the POS.
+    // When carried into the sale save, Seller enforces the credit limit.
+    bool credit_request=35;
 }
 
 message SalesRecordList {
@@ -3170,6 +3174,8 @@ message MallShopperRecord {
     // restricted (poison / pseudo-poison) mall items while the outlet allows
     // controlled sales. Mall-created records default to false.
     bool can_sell_poison = 15;
+    // Per-outlet available credit balance (transaction db EntityCredit).
+    double credit_balance = 16;
 }
 
 // Per-outlet pricing tier of one shopper email, used by the gateway to
@@ -3218,7 +3224,7 @@ message MallHoldRequest {
     string phone = 7;           // fills a blank telNo (token 4)
     string ref_no = 8;          // mall order reference (POS "Bill To/Ref")
     string note = 9;            // human-readable remark shown with the hold
-    string payment_mode = 10;   // "counter" | "online" (already paid online)
+    string payment_mode = 10;   // "counter" | "online" (already paid) | "credit" (hold for staff approval)
     repeated MallHoldLine items = 11;
     bool in_store = 12;         // scan & go cart (always paid at the counter)
     // Gateway mall order id. Stored as the hold's customerPurchaseId so the
@@ -3239,6 +3245,7 @@ message MallHoldResult {
     double total = 9;
     bool needs_profile = 10;    // ok=false because the shopper must choose a type / fill the form
     string customer_phone = 11; // telephone on the record (entityFTS content token 4)
+    bool insufficient_credit = 12; // ok=false because CreditLimit < hold total
 }
 
 // ── Mall order tracking (hold recall / completion) ─────────────────────
@@ -3297,7 +3304,7 @@ message MallOrderRecord {
     string address = 7;
     string shopper_type = 8;        // "member" | "customer"
     double total = 9;
-    string payment_mode = 10;       // "counter" | "online"
+    string payment_mode = 10;       // "counter" | "online" | "credit"
     string status = 11;
     string hold_id = 12;            // SuspendedSales id
     string sale_id = 13;            // Sales id once completed
@@ -3338,6 +3345,8 @@ message MallOrderPlaceResult {
     // The gateway answers 409 DELIVERY_DATE_FULL so the mall re-opens the date
     // picker instead of treating the order as rejected.
     bool delivery_full = 5;
+    // ok=false because the shopper's per-outlet credit balance is below total.
+    bool insufficient_credit = 6;
 }
 
 message MallOrderGetRequest {
