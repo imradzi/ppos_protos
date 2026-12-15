@@ -1027,6 +1027,16 @@ message SalesRecord {
     // shopper asked to pay by credit; staff must verify/approve it at the POS.
     // When carried into the sale save, Seller enforces the credit limit.
     bool credit_request=35;
+
+    // Hold recall claim/lease. recall_token + recall_hold_id are sent by the
+    // recalling terminal on save/delete/renew/release; claim_owner and
+    // claim_expires_at describe the active claim on list/detail responses.
+    string recall_token=36;
+    string recall_hold_id=37;
+    string claim_owner=38;
+    int64 claim_expires_at=39;
+    string recall_error_code=40;
+    string recall_error_message=41;
 }
 
 message SalesRecordList {
@@ -1058,6 +1068,14 @@ message PurchaseRecord {
     string supplier_sales_id=15;
     string e_invoice_url=16;
     PersonRecord pharmacist=17;
+
+    // Hold recall claim/lease (see SalesRecord).
+    string recall_token=18;
+    string recall_hold_id=19;
+    string claim_owner=20;
+    int64 claim_expires_at=21;
+    string recall_error_code=22;
+    string recall_error_message=23;
 }
 
 message PurchaseRecordList {
@@ -1736,6 +1754,9 @@ service SQL {
 }
 
 service Sales {
+	rpc RecallSales(SalesRecord) returns (SalesRecord) {}
+	rpc RenewSalesRecall(SalesRecord) returns (SalesRecord) {}
+	rpc ReleaseSalesRecall(SalesRecord) returns (SalesRecord) {}
 	rpc SetWorkShiftRecord(WorkShiftRecord) returns (ReturnStatus){}
 	rpc GetWorkShiftRecord(WorkShiftRecord) returns (WorkShiftRecord){}
 
@@ -1863,6 +1884,9 @@ service Purchases {
 	rpc DeletePurchases(PurchaseRecord)  returns (PurchaseRecord){}
 	rpc DeleteAllPurchases(PurchaseRecord)  returns (PurchaseRecord){}
 	rpc MakePayment(PurchaseRecord)  returns (PurchaseRecord){}
+	rpc RecallPurchases(PurchaseRecord) returns (PurchaseRecord) {}
+	rpc RenewPurchaseRecall(PurchaseRecord) returns (PurchaseRecord) {}
+	rpc ReleasePurchaseRecall(PurchaseRecord) returns (PurchaseRecord) {}
 	rpc GetPurchaseList(PurchaseRecordList)  returns (PurchaseRecordList){}
 	rpc GetPurchaseDetail(PurchaseRecord)  returns (PurchaseRecord){}
 	rpc GetPurchaseInvoices(PurchaseRecordList) returns (PurchaseRecordList) {}
