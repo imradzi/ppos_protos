@@ -1037,6 +1037,9 @@ message SalesRecord {
     int64 claim_expires_at=39;
     string recall_error_code=40;
     string recall_error_message=41;
+    // Delivery charge included in total_amount (a breakdown like tax_value).
+    // Zero for every non-delivery sale.
+    double delivery_charge=42;
 }
 
 message SalesRecordList {
@@ -1845,6 +1848,84 @@ service Sales {
 
 }
 
+// ── Home delivery jobs (preparation → delivered) ───────────────────────
+// A DeliveryJob tracks an order (mall order, POS sale or held order) from
+// packing at the outlet to hand-over, using the outlet's own driver (a
+// Driver master record, type opsdriver) or an outsourced courier (Lalamove,
+// J&T, …). The outlet owns the job; the gateway mirrors the fields the
+// shopper needs onto gw_mall_orders through GetMallOrderStates.
+//
+// Status flow:
+//   new → preparing → ready → dispatched → delivered
+//                    ↘ cancelled        ↘ failed → ready (retry) | returned
+message DeliveryJobRecord {
+    wpObject base = 1;
+    string id = 2;
+    string ref_no = 3;                  // DLV-xxxxxxxx
+    string source = 4;                  // "mall" | "sale" | "hold"
+    string source_id = 5;               // mall order id / sale id / hold id
+    string order_ref = 6;               // MALL-xxxxxxxx / receipt ref
+    string customer_name = 7;
+    string customer_phone = 8;
+    string address = 9;
+    string postcode = 10;
+    double fee = 11;
+    string status = 12;                 // new|preparing|ready|dispatched|delivered|failed|returned|cancelled
+    string fulfilment = 13;             // "own" | "outsourced"
+    string driver_id = 14;              // Driver master entity id (opsdriver)
+    string driver_name = 15;            // snapshot
+    string driver_phone = 16;
+    string courier = 17;                // outsourced provider: lalamove | jt | other
+    string courier_order_id = 18;
+    string tracking_no = 19;
+    string tracking_url = 20;
+    string note = 21;
+    google.protobuf.Timestamp created_at = 22;
+    google.protobuf.Timestamp prepared_at = 23;
+    google.protobuf.Timestamp dispatched_at = 24;
+    google.protobuf.Timestamp delivered_at = 25;
+    google.protobuf.Timestamp cancelled_at = 26;
+    google.protobuf.Timestamp deliver_date = 27;
+    string deliver_slot = 28;
+    int32 item_count = 29;
+    string shopper_email = 30;          // for delivery-update push notifications
+}
+
+message DeliveryJobListRequest {
+    wpObject base = 1;
+    string status = 2;                  // "" = any; comma-separated list allowed
+    string source = 3;                  // "" = any
+    google.protobuf.Timestamp from = 4;
+    google.protobuf.Timestamp to = 5;
+    int32 limit = 6;                    // 0 = 100, max 500
+}
+
+message DeliveryJobResult {
+    bool ok = 1;
+    string message = 2;
+    DeliveryJobRecord job = 3;
+}
+
+message DeliveryJobList {
+    bool ok = 1;
+    string message = 2;
+    repeated DeliveryJobRecord jobs = 3;
+}
+
+service Delivery {
+    // Create a job for a mall order, POS sale or held order. Idempotent for a
+    // mall order (source_id): an existing job is returned instead of a copy.
+    rpc CreateJob(DeliveryJobRecord) returns (DeliveryJobResult) {}
+    // Advance the status / assign a driver or courier / edit address + note.
+    // The status machine is validated here (illegal jumps are refused).
+    rpc UpdateJob(DeliveryJobRecord) returns (DeliveryJobResult) {}
+    rpc GetJob(DeliveryJobRecord) returns (DeliveryJobResult) {}
+    rpc ListJobs(DeliveryJobListRequest) returns (DeliveryJobList) {}
+    rpc CancelJob(DeliveryJobRecord) returns (DeliveryJobResult) {}
+    // Snapshot of the delivery details for one linked source (mall order id).
+    rpc GetJobBySource(DeliveryJobRecord) returns (DeliveryJobResult) {}
+}
+
 // ── Online payment gateways (Billplz / ToyyibPay) ──────────────────────
 // Configuration, bill creation, callback verification, requery and the
 // per-outlet payment ledger. Credentials live in the outlet transaction db;
@@ -2522,6 +2603,10 @@ message DeliverySettingsRecord {
     int32 am_job_runs = 2;              // morning capacity, 0 = unlimited
     int32 pm_job_runs = 3;              // evening capacity, 0 = unlimited
     int32 earliest_delivery_days = 4;   // earliest collection date, +N days (0..60)
+    // Home-delivery pricing (mall checkout "Deliver" choice).
+    bool delivery_enabled = 5;          // outlet offers home delivery
+    double delivery_flat_fee = 6;       // flat fee per delivery order
+    double delivery_free_above = 7;     // items subtotal >= this ships free (0 = no threshold)
 }
 
 message DeliverySlotRequest {
@@ -3255,6 +3340,8 @@ message MallHoldRequest {
     // sale created when the cashier recalls the hold can be linked back to
     // the mall order (desktop recall carries customerPurchaseId into the sale).
     string customer_purchase_id = 13;
+    // Delivery fee added to the hold total for a mall delivery order.
+    double delivery_charge = 14;
 }
 
 message MallHoldResult {
@@ -3298,6 +3385,12 @@ message MallOrderState {
     bool paid = 6;                      // a payment was received
     string payment_method = 7;          // e.g. "Cash" / "Credit"
     google.protobuf.Timestamp transaction_date = 8;  // closed sale date
+    // Delivery job mirror (when the order is a delivery order).
+    string delivery_status = 9;         // new|preparing|ready|dispatched|delivered|failed|returned|cancelled
+    string courier = 10;                // outsourced provider name (lalamove, jt, other)
+    string tracking_no = 11;            // consignment / waybill no
+    string tracking_url = 12;           // provider tracking link
+    string delivery_job_id = 13;        // outlet DeliveryJob id
 }
 
 message MallOrderStateList {
@@ -3348,6 +3441,20 @@ message MallOrderRecord {
     google.protobuf.Timestamp deliver_date = 25;
     // "am" (morning) or "pm" (evening) — each has its own daily capacity.
     string deliver_slot = 26;
+    // Fulfilment: "pickup" (default, collect at the outlet) or "delivery".
+    string fulfilment = 27;
+    double delivery_fee = 28;           // included in total
+    string delivery_address = 29;       // where the courier delivers
+    string delivery_postcode = 30;
+    string delivery_recipient = 31;
+    string delivery_phone = 32;
+    // Mirror of the outlet DeliveryJob (updated by GetMallOrderStates).
+    string delivery_status = 33;
+    string courier = 34;
+    string courier_order_id = 35;
+    string tracking_no = 36;
+    string tracking_url = 37;
+    string delivery_job_id = 38;
 }
 
 // Place a mall order at the outlet: validates the lines, saves the counter
