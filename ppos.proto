@@ -1045,6 +1045,10 @@ message SalesRecord {
     // Delivery charge included in total_amount (a breakdown like tax_value).
     // Zero for every non-delivery sale.
     double delivery_charge=42;
+    // Company to be billed to for a Credit Term sale/hold. Empty id means the
+    // same entity as customer (PayByCredit payor defaults to the customer).
+    string bill_to_id=43;
+    string bill_to_name=44;
 }
 
 message SalesRecordList {
@@ -3348,6 +3352,8 @@ message MallHoldRequest {
     string customer_purchase_id = 13;
     // Delivery fee added to the hold total for a mall delivery order.
     double delivery_charge = 14;
+    // Credit request: company to be billed to (empty = same as the shopper).
+    string bill_to_name = 15;
 }
 
 message MallHoldResult {
@@ -3461,6 +3467,8 @@ message MallOrderRecord {
     string tracking_no = 36;
     string tracking_url = 37;
     string delivery_job_id = 38;
+    // Credit payment: company to be billed to (empty = same as the shopper).
+    string bill_to = 39;
 }
 
 // Place a mall order at the outlet: validates the lines, saves the counter
