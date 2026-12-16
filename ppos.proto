@@ -734,6 +734,11 @@ enum EntityType {
     // statutory-rate edits stay admin-only.
     // Appended — never renumber the values above.
     ET_HR = 14;
+    // Driver portal: a Driver master record (entityTypeDriver) whose email
+    // matches the signed-in Firebase account grants this role at that outlet.
+    // The driver may only see and update the delivery jobs assigned to them.
+    // Appended — never renumber the values above.
+    ET_Driver = 15;
 }
 message GetAccessibleDBRequest {
     string email = 1;
@@ -1898,6 +1903,7 @@ message DeliveryJobListRequest {
     google.protobuf.Timestamp from = 4;
     google.protobuf.Timestamp to = 5;
     int32 limit = 6;                    // 0 = 100, max 500
+    string driver_id = 7;               // "" = any; driver portal scoping
 }
 
 message DeliveryJobResult {
