@@ -2598,6 +2598,10 @@ message ServerKeyRecord {
     // Lead time: the earliest collection date the mall may offer, as an offset
     // from today (0 = today, 1 = tomorrow, …; 0..60).
     int32 earliest_delivery_days = 205;
+
+    // 17 Dec 2026 — ageing bucket mode (master-wide ul_keys option
+    // `accAgeingBucketMode`): 0 = month-end buckets (default), 1 = 30/60/90-day.
+    int32 acc_ageing_bucket_mode = 206;
 }
 
 // ── Delivery capacity (job runs) ──────────────────────────────────────
