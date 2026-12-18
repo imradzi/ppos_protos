@@ -182,6 +182,10 @@ message StockRecord {
     repeated StringList category_hierachy = 35; // for filter matching during print by category.
     int32 fav_rating=36;
     string parent_id=37;
+    // Dispensing label: dosage form (e.g. Tablet, Syrup, Cream) and the
+    // external-use flag that selects the "FOR EXTERNAL USE ONLY" warning.
+    string dosage_form=38;
+    bool is_external_use=39;
 }
 
 message StockReceiveBatch {
