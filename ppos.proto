@@ -704,6 +704,13 @@ message OutletLocationRecord {
     string outlet_address = 8;       // read-only hint from the master registry
 }
 
+// Per-outlet stock filter SQL expression (ul_localkeys `stock_filter` in the
+// transaction db). Applied to every stock read/list for this outlet.
+message OutletStockFilterRecord {
+    wpObject base = 1;
+    string expression = 2;
+}
+
 // ── Entity types ────────────────────────────────────────────────────────
 enum EntityType {
     ET_User = 0;
@@ -1705,6 +1712,12 @@ service Config {
 	rpc GetOutletLocation(OutletLocationRecord) returns (OutletLocationRecord) {}
 	rpc SetOutletLocation(OutletLocationRecord) returns (ReturnStatus) {}
 
+	// Per-outlet stock filter SQL expression (ul_localkeys in the transaction
+	// db). Admin only. Set validates the expression and writes through
+	// SetServerKey so the cache + serverkey_updated broadcast happen.
+	rpc GetOutletStockFilter(OutletStockFilterRecord) returns (OutletStockFilterRecord) {}
+	rpc SetOutletStockFilter(OutletStockFilterRecord) returns (ReturnStatus) {}
+
 	// Per-outlet delivery capacity for assembly job runs (mall make-to-order).
 	// SetDeliverySettings goes through SetServerKey internally so it persists
 	// the keys, refreshes the cached ServerKeyRecord and broadcasts
@@ -2606,6 +2619,12 @@ message ServerKeyRecord {
     // 17 Dec 2026 — ageing bucket mode (master-wide ul_keys option
     // `accAgeingBucketMode`): 0 = month-end buckets (default), 1 = 30/60/90-day.
     int32 acc_ageing_bucket_mode = 206;
+
+    // 20 Dec 2026 — per-outlet stock filter SQL expression (ul_localkeys
+    // key `stock_filter` in the transaction db). Empty = no filter. The
+    // expression is a SQLite WHERE expression over aliases s=Stock,
+    // e=Entity, sq=StockQOH.
+    string stock_filter = 207;
 }
 
 // ── Delivery capacity (job runs) ──────────────────────────────────────
