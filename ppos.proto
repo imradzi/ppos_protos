@@ -2665,6 +2665,11 @@ message DeliverySettingsRecord {
     bool delivery_enabled = 5;          // outlet offers home delivery
     double delivery_flat_fee = 6;       // flat fee per delivery order
     double delivery_free_above = 7;     // items subtotal >= this ships free (0 = no threshold)
+    // Deliver to table: mall checkout forces the shopper to choose a Table No.
+    bool deliver_to_table = 8;
+    // Allowed table labels shown as the shopper's table choice (alphanumeric,
+    // e.g. "12", "A5", "VIP-1"). Empty = free-text Table No.
+    repeated string allowed_tables = 9;
 }
 
 message DeliverySlotRequest {
@@ -3501,7 +3506,7 @@ message MallOrderRecord {
     google.protobuf.Timestamp deliver_date = 25;
     // "am" (morning) or "pm" (evening) — each has its own daily capacity.
     string deliver_slot = 26;
-    // Fulfilment: "pickup" (default, collect at the outlet) or "delivery".
+    // Fulfilment: "pickup" (default), "delivery" or "table".
     string fulfilment = 27;
     double delivery_fee = 28;           // included in total
     string delivery_address = 29;       // where the courier delivers
@@ -3517,6 +3522,8 @@ message MallOrderRecord {
     string delivery_job_id = 38;
     // Credit payment: company to be billed to (empty = same as the shopper).
     string bill_to = 39;
+    // Deliver to table: the table number the shopper entered at checkout.
+    string table_no = 40;
 }
 
 // Place a mall order at the outlet: validates the lines, saves the counter
