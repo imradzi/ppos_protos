@@ -752,6 +752,11 @@ enum EntityType {
     // The driver may only see and update the delivery jobs assigned to them.
     // Appended — never renumber the values above.
     ET_Driver = 15;
+    // Staff role `Mobile-Cafe`: café till (ppos-cafe) access. Deliberately
+    // independent of ET_Admin: a user without this role cannot log in to the
+    // café app even if they are an outlet administrator. Appended — never
+    // renumber the values above.
+    ET_Cafe = 16;
 }
 message GetAccessibleDBRequest {
     string email = 1;
