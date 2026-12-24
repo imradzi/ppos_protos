@@ -778,6 +778,11 @@ enum EntityType {
     // café app even if they are an outlet administrator. Appended — never
     // renumber the values above.
     ET_Cafe = 16;
+    // Staff role `Mobile-Cashier`: cashier till (ppos-cashier) access.
+    // Deliberately independent of ET_Admin: a user without this role cannot
+    // log in to the cashier app even if they are an outlet administrator.
+    // Appended — never renumber the values above.
+    ET_Cashier = 17;
 }
 message GetAccessibleDBRequest {
     string email = 1;
