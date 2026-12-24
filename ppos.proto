@@ -713,6 +713,27 @@ message OutletStockFilterRecord {
     string expression = 2;
 }
 
+// Per-outlet café app identity. Stored in the outlet transaction db
+// (CafeSettings single row), so outlets sharing a master keep separate
+// branding and the logo is included in the outlet database backup.
+message CafeSettingsRecord {
+    wpObject base = 1;
+    string name = 2;             // custom café name; empty falls back to outlet_name
+    string outlet_name = 3;      // read-only fallback from ServerKeyRecord
+    bytes logo_png = 4;          // normalized PNG; empty when no custom logo
+    string logo_version = 5;     // short SHA-256 of logo_png; empty when absent
+    int64 updated_at = 6;        // epoch ms; 0 when never saved
+}
+
+// Write payload for SetCafeSettings. Leave logo_png empty to keep the current
+// logo; set remove_logo to clear it.
+message CafeSettingsUpdate {
+    wpObject base = 1;
+    string name = 2;
+    bytes logo_png = 3;
+    bool remove_logo = 4;
+}
+
 // ── Entity types ────────────────────────────────────────────────────────
 enum EntityType {
     ET_User = 0;
@@ -1742,6 +1763,12 @@ service Config {
 	// SetServerKey so the cache + serverkey_updated broadcast happen.
 	rpc GetOutletStockFilter(OutletStockFilterRecord) returns (OutletStockFilterRecord) {}
 	rpc SetOutletStockFilter(OutletStockFilterRecord) returns (ReturnStatus) {}
+
+	// Per-outlet café app identity (custom name + logo). Stored in the
+	// transaction db's single-row CafeSettings table; saves broadcast a
+	// "cafe_settings_updated" server event for the café PWA/customer display.
+	rpc GetCafeSettings(CafeSettingsRecord) returns (CafeSettingsRecord) {}
+	rpc SetCafeSettings(CafeSettingsUpdate) returns (ReturnStatus) {}
 
 	// Per-outlet delivery capacity for assembly job runs (mall make-to-order).
 	// SetDeliverySettings goes through SetServerKey internally so it persists
