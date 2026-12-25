@@ -783,6 +783,11 @@ enum EntityType {
     // log in to the cashier app even if they are an outlet administrator.
     // Appended — never renumber the values above.
     ET_Cashier = 17;
+    // Staff role `Mobile-Receiver`: receive-stock app (ppos-receiver) access.
+    // Deliberately independent of ET_Admin: a user without this role cannot
+    // log in to the receiver app even if they are an outlet administrator.
+    // Appended — never renumber the values above.
+    ET_Receiver = 18;
 }
 message GetAccessibleDBRequest {
     string email = 1;
