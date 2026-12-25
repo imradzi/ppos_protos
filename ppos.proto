@@ -1300,6 +1300,83 @@ message StockTransactionRecordList {
     repeated StockTransactionRecord list=2;
 }
 
+// ── End-of-day expired stock disposal ──────────────────────────────────
+message ExpiryDisposalLine {
+    wpObject base = 1;
+    int64 id = 2;
+    int64 disposal_id = 3;
+    string stock_id = 4;
+    int64 receive_detail_id = 5;
+    int64 receive_id = 6;
+    string stock_code = 7;
+    string stock_name = 8;
+    string batch_no = 9;
+    google.protobuf.Timestamp expiry_date = 10;
+    double quantity = 11;          // loose units disposed
+    double unit_cost = 12;         // batch cost per loose unit (or WAC fallback)
+    double cost_value = 13;        // quantity * unit_cost
+    string cost_source = 14;       // batch | weighted_avg | zero
+    int64 stock_trans_detail_id = 15;
+}
+
+message ExpiryDisposalRun {
+    wpObject base = 1;
+    int64 id = 2;
+    google.protobuf.Timestamp run_at = 3;
+    string trigger = 4;            // auto | manual
+    string status = 5;             // success | failed
+    string run_by = 6;
+    int32 item_count = 7;
+    int32 batch_count = 8;
+    double total_qty = 9;
+    double total_cost = 10;
+    double skipped_qty = 11;
+    int64 stock_trans_id = 12;
+    string error = 13;
+    repeated string stock_ids = 14;
+    repeated ExpiryDisposalLine lines = 15;
+}
+
+message ExpiryDisposalSettings {
+    wpObject base = 1;
+    bool enabled = 2;
+    int32 minute_of_day = 3;       // 0..1439 local time
+    ExpiryDisposalRun last_run = 4;
+}
+
+message ExpiryDisposalSettingsResult {
+    wpObject base = 1;
+    bool success = 2;
+    string message = 3;
+    ExpiryDisposalSettings settings = 4;
+}
+
+message ExpiryDisposalRunResult {
+    wpObject base = 1;
+    bool success = 2;
+    string message = 3;
+    ExpiryDisposalRun run = 4;
+}
+
+message ExpiryDisposalReportRequest {
+    wpObject base = 1;
+    google.protobuf.Timestamp from_date = 2;
+    google.protobuf.Timestamp to_date = 3;
+}
+
+message ExpiryDisposalReport {
+    wpObject base = 1;
+    google.protobuf.Timestamp from_date = 2;
+    google.protobuf.Timestamp to_date = 3;
+    int32 run_count = 4;
+    int32 item_count = 5;
+    int32 batch_count = 6;
+    double total_qty = 7;
+    double total_cost = 8;
+    repeated ExpiryDisposalRun runs = 9;
+    string error = 10;
+}
+
 message HistoricalPurchaseRecordList {
     EntityRecord base=1;
     repeated HistoricalPurchaseRecord list=2;
@@ -2112,6 +2189,12 @@ service Stock {
 	rpc AdjustStockQOH(StockTransactionRecord) returns (Void) {}
 	rpc AddStockToReorderList(StockRecord) returns (Void) {}
 	rpc ComputeExpiry(StockRecord) returns (Void) {}
+
+	// End-of-day expired stock disposal (batch FEFO, batch-cost write-off).
+	rpc GetExpiryDisposalSettings(ExpiryDisposalSettings) returns (ExpiryDisposalSettingsResult) {}
+	rpc SetExpiryDisposalSettings(ExpiryDisposalSettings) returns (ExpiryDisposalSettingsResult) {}
+	rpc RunExpiryDisposalNow(ExpiryDisposalRun) returns (ExpiryDisposalRunResult) {}
+	rpc GetExpiryDisposalReport(ExpiryDisposalReportRequest) returns (ExpiryDisposalReport) {}
     rpc ComputeStockMetric(RequestReport) returns (Void) {}
 	rpc GetStockByReceiveID(StockTransactionRecord) returns (StockTransactionRecord) {}
     rpc GetStockReceiveBatch(StockReceiveBatchList) returns (StockReceiveBatchList) {}
