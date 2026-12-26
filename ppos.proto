@@ -693,6 +693,41 @@ message AvailableDBList {
 	repeated AvailableDB list=1;
 }
 
+// Hosted-outlet provisioning (gateway -> ppServer over the reverse tunnel).
+// Creates an empty master/transaction database pair plus an availabledb row
+// tagged with owner_email. Tunnel-only: called by the gateway via CallTunnel,
+// never by a client.
+message ProvisionOutletRequest {
+    string outlet_uuid = 1;      // gateway-generated ULID (stable outlet identity)
+    string outlet_code = 2;
+    string outlet_name = 3;
+    string outlet_address = 4;
+    string outlet_reg_no = 5;
+    string gst_reg_no = 6;
+    string outlet_tel = 7;
+    string master_db = 8;        // relative file name, e.g. MAIN.sqlite3db
+    string trans_db = 9;         // relative file name, e.g. MAIN.sqlite3db-transactions
+    string owner_email = 10;     // written to availabledb.owner_email
+    string admin_code = 11;
+    string admin_name = 12;
+    string admin_email = 13;
+    string admin_password = 14;
+    string group_key = 15;       // groupfilter on the hosting server
+    int64 expiry_ms = 16;        // availabledb.expiry (epoch ms)
+    bool expiry_forever = 17;
+}
+
+message ProvisionOutletResult {
+    bool ok = 1;
+    string message = 2;
+    string outlet_uuid = 3;
+    int64 available_db_id = 4;
+    string code = 5;
+    string name = 6;
+    string master_db = 7;
+    string trans_db = 8;
+}
+
 // Per-outlet location setting (GlobalData.db availabledb row). Used by the
 // staff PWA and synced to the mall through Stock/GetAllMallListings.
 message OutletLocationRecord {
@@ -1878,6 +1913,10 @@ service Config {
 	// filter: used by the gateway to mirror availabledb.expiry (the single
 	// source of truth) even after an outlet has lapsed. Tunnel-only.
 	rpc GetAllAvailableDBIncludingExpired(Void) returns (AvailableDBList) {}
+	// Hosted-outlet provisioning: tunnel-only (gateway CallTunnel). Creates an
+	// empty outlet DB pair + availabledb row (owner_email tagged); idempotent
+	// by outlet_uuid. Only the local tunnel dispatcher peer is accepted.
+	rpc ProvisionOutlet(ProvisionOutletRequest) returns (ProvisionOutletResult) {}
 	rpc GetAvailableDB(Void) returns (AvailableDBList) {} 
 	rpc GetMyAvailableDB(Void) returns (AvailableDBList) {} 
 	rpc GetAvailableDB_ByGroupFilter(Void) returns (AvailableDBList) {} 
