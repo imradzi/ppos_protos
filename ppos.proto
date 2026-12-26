@@ -715,6 +715,11 @@ message ProvisionOutletRequest {
     string group_key = 15;       // groupfilter on the hosting server
     int64 expiry_ms = 16;        // availabledb.expiry (epoch ms)
     bool expiry_forever = 17;
+    // true = add an outlet to an existing master database on the server
+    // (new trans db file only). The master must exist and belong to
+    // owner_email; admin_password may be empty (existing company admins get
+    // access to the new outlet).
+    bool share_master = 18;
 }
 
 message ProvisionOutletResult {
@@ -726,6 +731,22 @@ message ProvisionOutletResult {
     string name = 6;
     string master_db = 7;
     string trans_db = 8;
+}
+
+// Company details of an already provisioned outlet (ppSetup "Update company
+// info"). Tunnel-only, loopback dispatcher only, like ProvisionOutlet.
+message UpdateOutletInfoRequest {
+    string outlet_uuid = 1;
+    string outlet_name = 2;
+    string outlet_address = 3;
+    string outlet_reg_no = 4;
+    string gst_reg_no = 5;
+    string outlet_tel = 6;
+}
+
+message UpdateOutletInfoResult {
+    bool ok = 1;
+    string message = 2;
 }
 
 // Per-outlet location setting (GlobalData.db availabledb row). Used by the
@@ -1917,6 +1938,9 @@ service Config {
 	// empty outlet DB pair + availabledb row (owner_email tagged); idempotent
 	// by outlet_uuid. Only the local tunnel dispatcher peer is accepted.
 	rpc ProvisionOutlet(ProvisionOutletRequest) returns (ProvisionOutletResult) {}
+	// Update an existing outlet's company details + receipt header.
+	// Tunnel-only; only the local tunnel dispatcher peer is accepted.
+	rpc UpdateOutletInfo(UpdateOutletInfoRequest) returns (UpdateOutletInfoResult) {}
 	rpc GetAvailableDB(Void) returns (AvailableDBList) {} 
 	rpc GetMyAvailableDB(Void) returns (AvailableDBList) {} 
 	rpc GetAvailableDB_ByGroupFilter(Void) returns (AvailableDBList) {} 
