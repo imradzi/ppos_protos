@@ -1356,6 +1356,108 @@ message StockTransactionRecordList {
     repeated StockTransactionRecord list=2;
 }
 
+// ── Stock Transaction documents (multi-line stock adjustments) ─────────
+// A document has one transaction type and one direction (in/out); line
+// quantities and cost values are positive magnitudes on the wire and are
+// stored signed in StockTransDetail (out = negative).
+message StockTransactionDocLine {
+    string id = 1;
+    string stock_id = 2;
+    string stock_code = 3;
+    string stock_name = 4;
+    string pack_id = 5;
+    string pack_code = 6;
+    double pack_size = 7;
+    double quantity = 8;              // pack units (positive)
+    double cost_value = 9;            // total cost (positive)
+    string receive_detail_id = 10;    // expired batch line (empty if none)
+    string batch_no = 11;
+    google.protobuf.Timestamp expiry_date = 12;
+}
+
+message StockTransactionDoc {
+    wpObject base = 1;                // base.method: post | suspend
+    string id = 2;
+    string ref_no = 3;
+    string remark = 4;
+    string type_id = 5;
+    string type_name = 6;
+    string direction = 7;             // in | out
+    google.protobuf.Timestamp transaction_date = 8;
+    google.protobuf.Timestamp date_created = 9;
+    string created_by = 10;
+    int32 line_count = 11;
+    double total_qty = 12;            // loose units (positive)
+    double total_cost = 13;           // positive
+    repeated StockTransactionDocLine lines = 14;
+    // Hold recall claim/lease (same protocol as SalesRecord).
+    string recall_token = 15;
+    string recall_hold_id = 16;
+    string claim_owner = 17;
+    int64 claim_expires_at = 18;
+    string recall_error_code = 19;
+    string recall_error_message = 20;
+}
+
+message StockTransactionDocList {
+    wpObject base = 1;                // base.method: post | suspend
+    google.protobuf.Timestamp from_date = 2;
+    google.protobuf.Timestamp to_date = 3;
+    string id = 4;
+    repeated StockTransactionDoc list = 5;
+}
+
+message StockTransactionSaveResult {
+    wpObject base = 1;
+    string id = 2;
+    string ref_no = 3;
+    bool success = 4;
+    string error_code = 5;
+    string error_message = 6;
+}
+
+message StockTransactionSummaryRequest {
+    wpObject base = 1;
+    google.protobuf.Timestamp from_date = 2;
+    google.protobuf.Timestamp to_date = 3;
+}
+
+message StockTransactionSummaryRow {
+    string stock_id = 1;
+    string code = 2;
+    string name = 3;
+    double q_begin = 4;
+    double q_in = 5;
+    double q_out = 6;
+    double q_close = 7;
+}
+
+message StockTransactionSummaryList {
+    wpObject base = 1;
+    repeated StockTransactionSummaryRow list = 2;
+}
+
+message ExpiredStockBatch {
+    string stock_id = 1;
+    string stock_code = 2;
+    string stock_name = 3;
+    string pack_id = 4;
+    string pack_code = 5;
+    double pack_size = 6;
+    string receive_detail_id = 7;
+    string batch_no = 8;
+    google.protobuf.Timestamp expiry_date = 9;
+    double quantity_pack = 10;        // allocatable qty in packs (positive)
+    double quantity_loose = 11;       // allocatable loose qty
+    double unit_cost = 12;            // per loose unit
+    double stock_qoh = 13;
+}
+
+message ExpiredStockBatchList {
+    wpObject base = 1;
+    repeated ExpiredStockBatch list = 2;
+}
+
 // ── End-of-day expired stock disposal ──────────────────────────────────
 message ExpiryDisposalLine {
     wpObject base = 1;
@@ -2267,6 +2369,18 @@ service Stock {
 	rpc GetStockPurchaseHistory(HistoricalPurchaseRecordList) returns (HistoricalPurchaseRecordList) {}
 	rpc GetStockSalesHistory(HistoricalSalesRecordList) returns (HistoricalSalesRecordList) {}
 	rpc GetStockTransactionHistory(HistoricalStockRecordList) returns (HistoricalStockRecordList) {}
+	// Multi-line Stock Transaction documents (PWA hub + desktop Inventory menu).
+	rpc GetStockTransactionList(StockTransactionDocList) returns (StockTransactionDocList) {}
+	rpc GetStockTransactionDoc(StockTransactionDoc) returns (StockTransactionDoc) {}
+	rpc SaveStockTransactionDoc(StockTransactionDoc) returns (StockTransactionSaveResult) {}
+	rpc DeleteStockTransactionHold(StockTransactionDoc) returns (StockTransactionDoc) {}
+	rpc RecallStockTransactionHold(StockTransactionDoc) returns (StockTransactionDoc) {}
+	rpc RenewStockTransactionRecall(StockTransactionDoc) returns (StockTransactionDoc) {}
+	rpc ReleaseStockTransactionRecall(StockTransactionDoc) returns (StockTransactionDoc) {}
+	rpc GetExpiredStockBatches(ExpiredStockBatchList) returns (ExpiredStockBatchList) {}
+	rpc GetStockTransactionSummary(StockTransactionSummaryRequest) returns (StockTransactionSummaryList) {}
+	rpc GetStockTransactionDocPDF(StockTransactionDoc) returns (stream BinaryData) {}
+	rpc GetStockTransactionSummaryPDF(StockTransactionSummaryRequest) returns (stream BinaryData) {}
 	rpc GetStockList(StockTransactionRecordList) returns (StockTransactionRecordList) {}
 	rpc GetStockPromotionRecord(SalesPromotionRecordList) returns (SalesPromotionRecordList) {}
 	rpc SetStockPromotionRecord(SalesPromotionRecordList) returns (SalesPromotionRecordList) {}
