@@ -188,6 +188,10 @@ message StockRecord {
     bool is_external_use=39;
     // Order of this stock membership within its category (StockGroup.sortOrder).
     int32 sort_order=40;
+    // Non-inventory service item (no QOH tracking, no stock movement on sale or
+    // purchase). Presence-tracked so clients that do not know the field do not
+    // clear it.
+    optional bool is_service = 41;
 }
 
 message StockReceiveBatch {
@@ -3880,4 +3884,453 @@ message MallOrderList {
 message MallOrderStateUpdate {
     wpObject base = 1;
     MallOrderRecord order = 2;      // id + the fields to change
+}
+
+// ── Organization (members' organization / club) ────────────────────────
+// An organization is a dedicated outlet (AvailableDB). Member/settings data
+// lives in the outlet master DB; fees, activities, comments and activity
+// finance live in the transaction DB. The gateway exposes it under /api/org/.
+message OrgSettingsRecord {
+    wpObject base = 1;
+    string org_name = 2;
+    string description = 3;
+    string contact_email = 4;
+    string contact_phone = 5;
+    double new_member_fee = 6;      // first-year annual fee
+    double renewal_fee = 7;         // subsequent annual fee
+    double dependent_fee = 8;       // per active dependent per year
+    string currency = 9;
+    bool registration_enabled = 10;
+    bool moderation_enabled = 11;
+    string bank_instructions = 12;
+    int32 due_days = 13;            // invoice due days after period start
+    string updated_by = 14;
+    int64 updated_at = 15;
+}
+
+message OrgDependentRecord {
+    wpObject base = 1;
+    string id = 2;
+    string member_id = 3;
+    string name = 4;
+    string ic = 5;
+    string dob = 6;
+    string relationship = 7;
+    string email = 8;
+    string phone = 9;
+    bool active = 10;
+}
+
+message OrgMemberRecord {
+    wpObject base = 1;
+    string id = 2;                  // member entityID
+    string member_no = 3;
+    string name = 4;
+    string ic = 5;
+    string email = 6;
+    string phone = 7;
+    string address = 8;
+    string status = 9;              // pending|active|suspended|rejected
+    int64 join_date = 10;
+    int64 approved_at = 11;
+    string approved_by = 12;
+    repeated OrgDependentRecord dependents = 13;
+    double outstanding_amount = 14;
+    double fee_amount = 15;         // current period amount due
+    string fee_status = 16;         // paid|unpaid|overdue|waived|none
+    int64 due_date = 17;
+    string status_note = 18;
+    string error = 99;
+}
+
+message OrgMemberListRequest {
+    wpObject base = 1;
+    string search = 2;
+    string status = 3;
+    string fee_status = 4;
+    int32 limit = 5;
+    int32 offset = 6;
+}
+
+message OrgMemberListRecord {
+    repeated OrgMemberRecord list = 1;
+    int32 total = 2;
+}
+
+message OrgFeeInvoiceRecord {
+    wpObject base = 1;
+    string id = 2;
+    string invoice_no = 3;
+    string member_id = 4;
+    string member_no = 5;
+    string member_name = 6;
+    string kind = 7;                // new|renewal
+    int64 period_start = 8;
+    int64 period_end = 9;
+    int64 due_date = 10;
+    double base_fee = 11;
+    int32 dependent_count = 12;
+    double dependent_fee = 13;
+    double calculated_amount = 14;
+    bool has_override = 15;
+    double override_amount = 16;
+    string override_reason = 17;
+    double amount_due = 18;
+    string status = 19;             // unpaid|paid|waived|cancelled
+    int64 paid_at = 20;
+    string payment_id = 21;
+    int64 created_at = 22;
+    string error = 99;
+}
+
+message OrgFeeInvoiceListRequest {
+    wpObject base = 1;
+    string member_id = 2;
+    string status = 3;
+    int32 limit = 4;
+    int32 offset = 5;
+}
+
+message OrgFeeInvoiceListRecord {
+    repeated OrgFeeInvoiceRecord list = 1;
+    int32 total = 2;
+}
+
+message OrgFeeOverrideRequest {
+    wpObject base = 1;
+    string invoice_id = 2;
+    double amount = 3;
+    string reason = 4;
+}
+
+message OrgFeePaymentRecord {
+    wpObject base = 1;
+    string id = 2;
+    string order_id = 3;
+    string invoice_id = 4;
+    string member_id = 5;
+    double amount = 6;
+    string method = 7;              // online|offline
+    string provider = 8;            // billplz|toyyibpay|""
+    string provider_bill_id = 9;
+    string payment_url = 10;
+    string payer_email = 11;
+    string payer_name = 12;
+    bool paid_on_behalf = 13;
+    string status = 14;             // pending|paid|failed|cancelled
+    int64 paid_at = 15;
+    string reference = 16;
+    string journal_id = 17;
+    string recorded_by = 18;
+    int64 created_at = 19;
+    string error = 99;
+}
+
+message OrgFeePaymentListRequest {
+    wpObject base = 1;
+    string invoice_id = 2;
+    string member_id = 3;
+    string status = 4;
+    int32 limit = 5;
+}
+
+message OrgFeePaymentListRecord {
+    repeated OrgFeePaymentRecord list = 1;
+}
+
+message OrgFeePrepareRequest {
+    wpObject base = 1;
+    string invoice_id = 2;
+    string payer_email = 3;
+    string payer_name = 4;
+    bool paid_on_behalf = 5;
+    string provider = 6;
+}
+
+message OrgFeePrepareResult {
+    bool ok = 1;
+    string message = 2;
+    string payment_id = 3;
+    string order_id = 4;
+    string invoice_no = 5;
+    string member_name = 6;
+    int64 amount_cents = 7;
+    string provider = 8;
+}
+
+message OrgFeeProviderUpdate {
+    wpObject base = 1;
+    string order_id = 2;
+    string provider = 3;
+    string provider_bill_id = 4;
+    string payment_url = 5;
+}
+
+message OrgFeeCompleteRequest {
+    wpObject base = 1;
+    string order_id = 2;
+    string provider = 3;
+    string provider_payment_id = 4;
+    double paid_amount = 5;
+    int64 paid_at = 6;
+    string reference = 7;
+}
+
+message OrgFeeOfflinePaymentRequest {
+    wpObject base = 1;
+    string invoice_id = 2;
+    double amount = 3;
+    string paid_by_type_id = 4;
+    string paid_by_name = 5;
+    string reference = 6;
+    string remark = 7;
+    int64 paid_at = 8;
+    string recorded_by = 9;
+}
+
+message OrgFeePaymentStatusRequest {
+    wpObject base = 1;
+    string order_id = 2;
+}
+
+message OrgFeePaymentStatusResult {
+    bool ok = 1;
+    string message = 2;
+    OrgFeePaymentRecord payment = 3;
+}
+
+message OrgDashboardRequest {
+    wpObject base = 1;
+}
+
+message OrgDashboardRecord {
+    int32 total_members = 1;
+    int32 active_members = 2;
+    int32 pending_members = 3;
+    int32 suspended_members = 4;
+    int32 fees_due_count = 5;
+    double fees_due_amount = 6;
+    double fees_collected_year = 7;
+    int32 unpaid_overdue_count = 8;
+    int32 activities_upcoming = 9;
+    int32 activities_total = 10;
+    int32 comments_total = 11;
+    double donations_total = 12;
+    double activity_expenses_total = 13;
+    repeated OrgFeePaymentRecord recent_payments = 14;
+}
+
+message OrgAccountingSummaryRequest {
+    wpObject base = 1;
+}
+
+message OrgAccountingSummaryRecord {
+    double fees_collected = 1;
+    double fees_outstanding = 2;
+    double donations_total = 3;
+    double activity_expenses_total = 4;
+    double sales_total = 5;
+    double purchases_total = 6;
+    double service_purchases_total = 7;
+}
+
+message OrgActivityRecord {
+    wpObject base = 1;
+    string id = 2;
+    string title = 3;
+    string body = 4;
+    string kind = 5;                // activity|event
+    string venue = 6;
+    int64 starts_at = 7;
+    int64 ends_at = 8;
+    string author_member_id = 9;
+    string author_email = 10;
+    string author_name = 11;
+    string author_role = 12;        // member|staff|admin
+    string status = 13;             // draft|published|hidden
+    int64 published_at = 14;
+    int64 created_at = 15;
+    int64 updated_at = 16;
+    int32 comment_count = 17;
+    string error = 99;
+}
+
+message OrgActivityListRequest {
+    wpObject base = 1;
+    string status = 2;              // "" = published; "all" = every status
+    string kind = 3;
+    string search = 4;
+    int32 limit = 5;
+    int32 offset = 6;
+    bool include_hidden = 7;
+}
+
+message OrgActivityListRecord {
+    repeated OrgActivityRecord list = 1;
+    int32 total = 2;
+}
+
+message OrgActivityCommentRecord {
+    wpObject base = 1;
+    string id = 2;
+    string activity_id = 3;
+    string author_member_id = 4;
+    string author_email = 5;
+    string author_name = 6;
+    string author_role = 7;
+    string body = 8;
+    string status = 9;              // visible|hidden
+    int64 created_at = 10;
+    string error = 99;
+}
+
+message OrgCommentListRequest {
+    wpObject base = 1;
+    string activity_id = 2;
+    bool include_hidden = 3;
+}
+
+message OrgCommentListRecord {
+    repeated OrgActivityCommentRecord list = 1;
+}
+
+message OrgActivityDetail {
+    bool ok = 1;
+    string message = 2;
+    OrgActivityRecord activity = 3;
+    repeated OrgActivityCommentRecord comments = 4;
+}
+
+message OrgActivityRevenueRecord {
+    wpObject base = 1;
+    string id = 2;
+    string activity_id = 3;
+    string kind = 4;                // donation|grant
+    string donor_type = 5;          // person|company
+    string donor_name = 6;
+    string donor_entity_id = 7;
+    double amount = 8;
+    int64 transaction_date = 9;
+    string paid_to_type_id = 10;
+    string paid_to_name = 11;
+    string reference = 12;
+    string remark = 13;
+    string recorded_by = 14;
+    int64 created_at = 15;
+    string error = 99;
+}
+
+message OrgActivityExpenseRecord {
+    wpObject base = 1;
+    string id = 2;
+    string activity_id = 3;
+    string expense_type = 4;        // consumables|services
+    string payee = 5;
+    string description = 6;
+    double amount = 7;
+    int64 transaction_date = 8;
+    string paid_from_type_id = 9;
+    string paid_from_name = 10;
+    string reference = 11;
+    string remark = 12;
+    string recorded_by = 13;
+    int64 created_at = 14;
+    string error = 99;
+}
+
+message OrgActivityFinanceRequest {
+    wpObject base = 1;
+    string activity_id = 2;
+}
+
+message OrgActivityLinkRecord {
+    wpObject base = 1;
+    string id = 2;
+    string activity_id = 3;
+    string kind = 4;                // sale|purchase
+    string ref_id = 5;
+    string ref_no = 6;
+    string description = 7;
+    double amount = 8;
+    int64 transaction_date = 9;
+    string error = 99;
+}
+
+message OrgActivityLinkRequest {
+    wpObject base = 1;
+    string activity_id = 2;
+    string kind = 3;                // sale|purchase
+    string ref_id = 4;
+    string created_by = 5;
+}
+
+message OrgActivityLinkListRecord {
+    repeated OrgActivityLinkRecord list = 1;
+}
+
+message OrgActivityFinanceRecord {
+    bool ok = 1;
+    string message = 2;
+    string activity_id = 3;
+    repeated OrgActivityRevenueRecord revenue = 4;
+    repeated OrgActivityExpenseRecord expenses = 5;
+    repeated OrgActivityLinkRecord links = 6;
+    double total_donations = 7;
+    double total_sales = 8;
+    double total_revenue = 9;
+    double total_expense_records = 10;
+    double total_purchases = 11;
+    double total_expenses = 12;
+}
+
+service Organization {
+    rpc GetOrgSettings(OrgSettingsRecord) returns (OrgSettingsRecord) {}
+    rpc SetOrgSettings(OrgSettingsRecord) returns (OrgSettingsRecord) {}
+    rpc RegisterOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
+    rpc GetOrgMemberByEmail(OrgMemberRecord) returns (OrgMemberRecord) {}
+    rpc GetOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
+    rpc GetOrgMemberByLookup(OrgMemberRecord) returns (OrgMemberRecord) {}
+    rpc GetOrgMemberList(OrgMemberListRequest) returns (OrgMemberListRecord) {}
+    rpc UpdateOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
+    rpc SetOrgMemberStatus(OrgMemberRecord) returns (OrgMemberRecord) {}
+    rpc SetOrgDependent(OrgDependentRecord) returns (OrgDependentRecord) {}
+    rpc DeleteOrgDependent(OrgDependentRecord) returns (OrgDependentRecord) {}
+    rpc EnsureOrgFeeInvoices(OrgMemberRecord) returns (OrgFeeInvoiceListRecord) {}
+    rpc GetOrgFeeInvoiceList(OrgFeeInvoiceListRequest) returns (OrgFeeInvoiceListRecord) {}
+    rpc GetOrgFeeInvoice(OrgFeeInvoiceRecord) returns (OrgFeeInvoiceRecord) {}
+    rpc RecalculateOrgFeeInvoice(OrgFeeInvoiceRecord) returns (OrgFeeInvoiceRecord) {}
+    rpc OverrideOrgFeeInvoice(OrgFeeOverrideRequest) returns (OrgFeeInvoiceRecord) {}
+    rpc WaiveOrgFeeInvoice(OrgFeeInvoiceRecord) returns (OrgFeeInvoiceRecord) {}
+    rpc PrepareOrgFeePayment(OrgFeePrepareRequest) returns (OrgFeePrepareResult) {}
+    rpc SetOrgFeePaymentProvider(OrgFeeProviderUpdate) returns (OrgFeePaymentRecord) {}
+    rpc CompleteOrgFeePayment(OrgFeeCompleteRequest) returns (OrgFeePaymentRecord) {}
+    rpc RecordOrgFeePaymentOffline(OrgFeeOfflinePaymentRequest) returns (OrgFeePaymentRecord) {}
+    rpc GetOrgFeePaymentList(OrgFeePaymentListRequest) returns (OrgFeePaymentListRecord) {}
+    rpc GetOrgFeePaymentStatus(OrgFeePaymentStatusRequest) returns (OrgFeePaymentStatusResult) {}
+    rpc GetOrgDashboard(OrgDashboardRequest) returns (OrgDashboardRecord) {}
+    rpc GetOrgAccountingSummary(OrgAccountingSummaryRequest) returns (OrgAccountingSummaryRecord) {}
+
+    rpc SaveOrgActivity(OrgActivityRecord) returns (OrgActivityRecord) {}
+    rpc GetOrgActivity(OrgActivityRecord) returns (OrgActivityDetail) {}
+    rpc GetOrgActivityList(OrgActivityListRequest) returns (OrgActivityListRecord) {}
+    rpc DeleteOrgActivity(OrgActivityRecord) returns (OrgActivityRecord) {}
+    rpc SetOrgActivityStatus(OrgActivityRecord) returns (OrgActivityRecord) {}
+    rpc SaveOrgComment(OrgActivityCommentRecord) returns (OrgActivityCommentRecord) {}
+    rpc GetOrgCommentList(OrgCommentListRequest) returns (OrgCommentListRecord) {}
+    rpc HideOrgComment(OrgActivityCommentRecord) returns (OrgActivityCommentRecord) {}
+
+    // Public (session-less) reads: published activities + visible comments only.
+    rpc GetOrgPublicInfo(OrgSettingsRecord) returns (OrgSettingsRecord) {}
+    rpc GetOrgPublicActivityList(OrgActivityListRequest) returns (OrgActivityListRecord) {}
+    rpc GetOrgPublicActivity(OrgActivityRecord) returns (OrgActivityDetail) {}
+
+    // Activity Revenue / Expenses and links: gateway restricts to ET_Admin.
+    rpc SaveOrgActivityRevenue(OrgActivityRevenueRecord) returns (OrgActivityRevenueRecord) {}
+    rpc DeleteOrgActivityRevenue(OrgActivityRevenueRecord) returns (OrgActivityRevenueRecord) {}
+    rpc SaveOrgActivityExpense(OrgActivityExpenseRecord) returns (OrgActivityExpenseRecord) {}
+    rpc DeleteOrgActivityExpense(OrgActivityExpenseRecord) returns (OrgActivityExpenseRecord) {}
+    rpc GetOrgActivityFinance(OrgActivityFinanceRequest) returns (OrgActivityFinanceRecord) {}
+    rpc LinkOrgActivityRecord(OrgActivityLinkRequest) returns (OrgActivityLinkRecord) {}
+    rpc UnlinkOrgActivityRecord(OrgActivityLinkRequest) returns (OrgActivityLinkRecord) {}
+    rpc GetOrgActivityLinks(OrgActivityLinkRequest) returns (OrgActivityLinkListRecord) {}
 }
