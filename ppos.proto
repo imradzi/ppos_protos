@@ -848,6 +848,10 @@ enum EntityType {
     // log in to the receiver app even if they are an outlet administrator.
     // Appended — never renumber the values above.
     ET_Receiver = 18;
+    // Staff role `Mobile-Organization`: organization tools in the staff PWA
+    // (Outlet Setting → Organization profile, Membership → Dependents tab).
+    // Appended — never renumber the values above.
+    ET_Organization = 19;
 }
 message GetAccessibleDBRequest {
     string email = 1;
@@ -3906,6 +3910,8 @@ message OrgSettingsRecord {
     int32 due_days = 13;            // invoice due days after period start
     string updated_by = 14;
     int64 updated_at = 15;
+    string address = 16;            // organization address (Outlet Setting → Organization)
+    bool listed = 17;               // show in the public organization directory
 }
 
 message OrgDependentRecord {
@@ -3919,6 +3925,20 @@ message OrgDependentRecord {
     string email = 8;
     string phone = 9;
     bool active = 10;
+}
+
+message OrgDependentsRequest {
+    wpObject base = 1;
+    string member_id = 2;
+}
+
+message OrgDependentListRecord {
+    repeated OrgDependentRecord list = 1;
+}
+
+message OrgManagedMembersRequest {
+    wpObject base = 1;
+    string manager_email = 2;
 }
 
 message OrgMemberRecord {
@@ -3940,6 +3960,7 @@ message OrgMemberRecord {
     string fee_status = 16;         // paid|unpaid|overdue|waived|none
     int64 due_date = 17;
     string status_note = 18;
+    string manager_email = 19;      // request: login email that manages (registers) the member
     string error = 99;
 }
 
@@ -4291,9 +4312,11 @@ service Organization {
     rpc GetOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc GetOrgMemberByLookup(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc GetOrgMemberList(OrgMemberListRequest) returns (OrgMemberListRecord) {}
+    rpc GetOrgManagedMembers(OrgManagedMembersRequest) returns (OrgMemberListRecord) {}
     rpc UpdateOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc SetOrgMemberStatus(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc SetOrgDependent(OrgDependentRecord) returns (OrgDependentRecord) {}
+    rpc GetOrgDependents(OrgDependentsRequest) returns (OrgDependentListRecord) {}
     rpc DeleteOrgDependent(OrgDependentRecord) returns (OrgDependentRecord) {}
     rpc EnsureOrgFeeInvoices(OrgMemberRecord) returns (OrgFeeInvoiceListRecord) {}
     rpc GetOrgFeeInvoiceList(OrgFeeInvoiceListRequest) returns (OrgFeeInvoiceListRecord) {}
