@@ -4155,6 +4155,37 @@ message OrgAccountingSummaryRecord {
     double service_purchases_total = 7;
 }
 
+message OrgMediaRecord {
+    wpObject base = 1;
+    string id = 2;
+    string activity_id = 3;
+    string comment_id = 4;          // "" or 0 = activity-level image
+    int32 image_no = 5;
+    string format = 6;              // jpg|png|webp
+    int32 width = 7;
+    int32 height = 8;
+    int64 file_size = 9;
+    bool has_thumbnail = 10;
+    string file_path = 11;          // server path (GetOrgMedia only)
+    string thumb_path = 12;
+    int64 created_at = 13;
+    string error = 99;
+}
+
+message OrgMediaUploadRequest {
+    wpObject base = 1;
+    string activity_id = 2;
+    string comment_id = 3;          // empty = activity-level image
+    int32 image_no = 4;             // -1 = let the server pick the next slot
+    string format = 5;              // jpg|png|webp
+    bytes image_data = 6;
+    int32 width = 7;
+    int32 height = 8;
+    bytes thumbnail_data = 9;
+    int32 thumb_width = 10;
+    int32 thumb_height = 11;
+}
+
 message OrgActivityRecord {
     wpObject base = 1;
     string id = 2;
@@ -4173,6 +4204,15 @@ message OrgActivityRecord {
     int64 created_at = 15;
     int64 updated_at = 16;
     int32 comment_count = 17;
+    string link_url = 18;
+    string link_title = 19;
+    string link_description = 20;
+    string link_image = 21;
+    string link_site = 22;
+    bool has_location = 23;
+    double latitude = 24;
+    double longitude = 25;
+    repeated OrgMediaRecord media = 26;
     string error = 99;
 }
 
@@ -4202,6 +4242,10 @@ message OrgActivityCommentRecord {
     string body = 8;
     string status = 9;              // visible|hidden
     int64 created_at = 10;
+    string parent_id = 11;          // thread root ("" or 0 = top-level comment)
+    string reply_to_id = 12;        // direct comment being replied to ("" or 0 = top-level)
+    string reply_to_name = 13;      // read-only author name of reply_to_id
+    repeated OrgMediaRecord images = 14;
     string error = 99;
 }
 
@@ -4341,6 +4385,12 @@ service Organization {
     rpc SaveOrgComment(OrgActivityCommentRecord) returns (OrgActivityCommentRecord) {}
     rpc GetOrgCommentList(OrgCommentListRequest) returns (OrgCommentListRecord) {}
     rpc HideOrgComment(OrgActivityCommentRecord) returns (OrgActivityCommentRecord) {}
+
+    // Activity / comment image attachments (files stored on the outlet server;
+    // the gateway does format/size validation and public/private serving).
+    rpc UploadOrgMedia(OrgMediaUploadRequest) returns (OrgMediaRecord) {}
+    rpc DeleteOrgMedia(OrgMediaRecord) returns (OrgMediaRecord) {}
+    rpc GetOrgMedia(OrgMediaRecord) returns (OrgMediaRecord) {}
 
     // Public (session-less) reads: published activities + visible comments only.
     rpc GetOrgPublicInfo(OrgSettingsRecord) returns (OrgSettingsRecord) {}
