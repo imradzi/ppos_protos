@@ -1679,6 +1679,83 @@ message RecordPartyPaymentResult {
     double outstanding = 5;          // party outstanding after posting
 }
 
+// One listed payment record (supplier payment or customer receipt) against an
+// invoice. `source` identifies the ledger row:
+//   "payment" — a PaymentReceived/PaymentMade row (payment_id; journal_id is the
+//               linked payment-record journal when one was written)
+//   "journal" — a JournalDetail row of a manual journal voucher (source='');
+//               identified by journal_id + journal_detail_id
+message PartyPaymentRecord {
+    string source = 1;
+    bool customer = 2;
+    string payment_id = 3;
+    string journal_id = 4;
+    string journal_detail_id = 5;
+    string party_id = 6;
+    string party_name = 7;
+    string invoice_id = 8;
+    string invoice_ref = 9;
+    string paid_by_type_id = 10;
+    string paid_by_name = 11;
+    double amount = 12;
+    google.protobuf.Timestamp transaction_date = 13;
+    string reference = 14;
+    string remark = 15;
+    bool editable = 16;              // false for POS sale tenders (no journal link)
+    int32 journal_allocations = 17;  // details in the journal header (1 = single invoice)
+}
+
+message GetPartyPaymentRecordsRequest {
+    wpObject base = 1;
+    bool customer = 2;               // true = receipts (customer), false = supplier payments
+    string party_id = 3;             // optional filter
+    string invoice_id = 4;           // optional filter (salesID / receiveID)
+    google.protobuf.Timestamp from = 5;
+    google.protobuf.Timestamp to = 6;
+    string search = 7;               // matches party / invoice ref / pay-by / reference
+    int32 limit = 8;
+    int32 offset = 9;
+}
+
+message PartyPaymentRecordList {
+    repeated PartyPaymentRecord list = 1;
+    int32 total = 2;
+}
+
+// Identity of one payment record for edit/delete.
+message PartyPaymentKey {
+    string source = 1;               // "payment" | "journal"
+    bool customer = 2;
+    string payment_id = 3;
+    string journal_id = 4;
+    string journal_detail_id = 5;
+}
+
+// Edit one payment record: amount, date, pay-by method, reference and remark.
+// For a journal-source record (manual voucher) the header fields (date, pay-by,
+// reference, remark) apply to the whole journal voucher; amount changes only
+// that invoice's allocation.
+message UpdatePartyPaymentRequest {
+    wpObject base = 1;
+    PartyPaymentKey key = 2;
+    double amount = 3;
+    google.protobuf.Timestamp transaction_date = 4;
+    string paid_by_type_id = 5;
+    string reference = 6;
+    string remark = 7;
+}
+
+message DeletePartyPaymentRequest {
+    wpObject base = 1;
+    PartyPaymentKey key = 2;
+}
+
+message PartyPaymentMutationResult {
+    bool ok = 1;
+    string message = 2;
+    double outstanding = 3;          // party outstanding after the change
+}
+
 message StockCategoryRecord {
     wpObject base=1;
     string id=2;
@@ -2530,6 +2607,11 @@ service Accounting {
 	// PWA accounting: post a customer receipt / supplier payment.
 	rpc RecordCustomerReceipt(RecordPartyPaymentRequest) returns (RecordPartyPaymentResult) {}
 	rpc RecordSupplierPayment(RecordPartyPaymentRequest) returns (RecordPartyPaymentResult) {}
+
+	// Payment record history + edit/delete (PWA and desktop).
+	rpc GetPartyPaymentRecords(GetPartyPaymentRecordsRequest) returns (PartyPaymentRecordList) {}
+	rpc UpdatePartyPayment(UpdatePartyPaymentRequest) returns (PartyPaymentMutationResult) {}
+	rpc DeletePartyPayment(DeletePartyPaymentRequest) returns (PartyPaymentMutationResult) {}
 
 	// Per-party account statement PDF (supplier / customer / member).
 	rpc GetAccountStatementPDF(AccountStatementRequest) returns (stream BinaryData) {}
