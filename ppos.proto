@@ -4186,6 +4186,13 @@ message OrgMediaUploadRequest {
     int32 thumb_height = 11;
 }
 
+// One Mall item attached to an Organization activity post. `store_code` is
+// the Mall outlet (mall store) code and `stock_id` the Mall stock entity id.
+message OrgActivityMallItem {
+    string store_code = 1;
+    string stock_id = 2;
+}
+
 message OrgActivityRecord {
     wpObject base = 1;
     string id = 2;
@@ -4213,6 +4220,7 @@ message OrgActivityRecord {
     double latitude = 24;
     double longitude = 25;
     repeated OrgMediaRecord media = 26;
+    repeated OrgActivityMallItem mall_items = 27;
     string error = 99;
 }
 
