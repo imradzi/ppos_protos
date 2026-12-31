@@ -335,6 +335,11 @@ message StockTransactionRecord {
     // Recurring-order template line: shelf life in days applied to the expiry of
     // a produced assembly output (0 = none). Ignored on normal sale lines.
     int32 shelf_life_days=23;
+    // Count-based adjustment snapshot (loose units): QOH before the adjustment
+    // and the actual physical count entered by the user. Optional so a counted
+    // 0 is distinguishable from a legacy delta-only row.
+    optional double qoh_before = 24;
+    optional double qoh_counted = 25;
 }
 
 message HistoricalStockRecord {
@@ -1365,9 +1370,10 @@ message StockTransactionRecordList {
 }
 
 // ── Stock Transaction documents (multi-line stock adjustments) ─────────
-// A document has one transaction type and one direction (in/out); line
-// quantities and cost values are positive magnitudes on the wire and are
-// stored signed in StockTransDetail (out = negative).
+// A document has one transaction type. Line quantities and cost values are
+// signed deltas on the wire (negative = stock out) and are stored signed in
+// StockTransDetail. The header direction (in | out) is derived from the net
+// signed movement and kept for list/PDF/legacy readers.
 message StockTransactionDocLine {
     string id = 1;
     string stock_id = 2;
@@ -1376,11 +1382,15 @@ message StockTransactionDocLine {
     string pack_id = 5;
     string pack_code = 6;
     double pack_size = 7;
-    double quantity = 8;              // pack units (positive)
-    double cost_value = 9;            // total cost (positive)
+    double quantity = 8;              // signed pack units (negative = out)
+    double cost_value = 9;            // signed total cost
     string receive_detail_id = 10;    // expired batch line (empty if none)
     string batch_no = 11;
     google.protobuf.Timestamp expiry_date = 12;
+    // Count-based snapshot (loose units): QOH before the adjustment and the
+    // actual counted QOH. Unset on movement-only lines (e.g. expired dispose).
+    optional double qoh_before = 13;
+    optional double qoh_counted = 14;
 }
 
 message StockTransactionDoc {
