@@ -1167,6 +1167,11 @@ message SalesRecord {
     // same entity as customer (PayByCredit payor defaults to the customer).
     string bill_to_id=43;
     string bill_to_name=44;
+    // Mall order accepted for processing by the outlet (SuspendedSales holds
+    // only). Once set the mall shopper can no longer cancel; only staff can
+    // delete the hold. mall_accepted_at is epoch milliseconds (0 = not accepted).
+    bool mall_accepted=45;
+    int64 mall_accepted_at=46;
 }
 
 message SalesRecordList {
@@ -2250,6 +2255,10 @@ service Sales {
     //   ET_Customer → Hold Wholesales  (sales type = CreditSalesTypeID)
     // The shopper identity is resolved (or created) from the email.
     rpc SaveMallHold(MallHoldRequest) returns (MallHoldResult) {}
+    // Accept one or more online mall orders' counter holds for processing.
+    // Marks the outlet MallOrder row (acceptedAt/acceptedBy); the hold row is
+    // untouched. The mall shopper can no longer cancel from then on.
+    rpc AcceptMallHold(MallHoldAcceptRequest) returns (ReturnStatus) {}
     // Convert a counter hold into a normal Sale (Hold Sales) or a wholesale
     // Sale (Hold Wholesales) once the online payment succeeds. Idempotent:
     // a sale already linked to the mall order is returned as-is.
@@ -3845,6 +3854,14 @@ message MallHoldResult {
     bool insufficient_credit = 12; // ok=false because CreditLimit < hold total
 }
 
+// Staff accepts one or more online mall orders' counter holds for processing.
+// Each id is a SuspendedSales id of a web-origin mall order; the hold row is
+// untouched and stays in the hold list until it is recalled or deleted.
+message MallHoldAcceptRequest {
+    wpObject base = 1;
+    repeated string hold_ids = 2;
+}
+
 // ── Mall order tracking (hold recall / completion) ─────────────────────
 // A mall order lives in the POS as a counter hold. Once the cashier recalls
 // it, the hold row is deleted and the cart lives in the POS screen until the
@@ -3864,7 +3881,9 @@ message MallOrderRef {
 
 message MallOrderState {
     string order_id = 1;
-    string state = 2;                   // "held" | "recalled" | "completed" | "gone"
+    // "held" | "recalled" | "completed" | "gone" | "cancelled"
+    // "cancelled" = an accepted hold was deleted by staff (no sale).
+    string state = 2;
     string hold_id = 3;                 // current hold (state=held)
     string sale_id = 4;                 // closed sale (state=completed)
     double total = 5;                   // closed sale total
@@ -3877,6 +3896,8 @@ message MallOrderState {
     string tracking_no = 11;            // consignment / waybill no
     string tracking_url = 12;           // provider tracking link
     string delivery_job_id = 13;        // outlet DeliveryJob id
+    // Hold accepted for processing by staff (outlet MallOrder.acceptedAt > 0).
+    bool accepted = 14;
 }
 
 message MallOrderStateList {
@@ -3945,6 +3966,10 @@ message MallOrderRecord {
     string bill_to = 39;
     // Deliver to table: the table number the shopper entered at checkout.
     string table_no = 40;
+    // Staff accepted the counter hold for processing (mall shopper can no
+    // longer cancel; only staff deleting the hold cancels). Empty = pending.
+    google.protobuf.Timestamp accepted_at = 41;
+    string accepted_by = 42;
 }
 
 // Place a mall order at the outlet: validates the lines, saves the counter
