@@ -2533,6 +2533,7 @@ service Stock {
     rpc GetMallCatalogItems(MallCatalogRequest) returns (MallCatalogItemList) {}  // authoritative read for checkout
     rpc GetMallScanItem(StringData) returns (MallCatalogItem) {}         // barcode -> item (in-store scanning)
     rpc GetMallScanItemForShopper(MallScanRequest) returns (MallCatalogItem) {}  // scan priced for the signed-in shopper
+    rpc GetMallCatalogPage(MallCatalogPageRequest) returns (MallCatalogPageResponse) {}  // paged catalogue for gateway sync
 
 }
 
@@ -3185,6 +3186,24 @@ message MallOutletCatalog {
 message MallServerCatalog {
     wpObject base = 1;
     repeated MallOutletCatalog outlets = 2;
+}
+
+// One page of an outlet's active catalogue, for the gateway's paged initial /
+// reconnect sync (the gateway keeps its own mirror). Cursor paging: pass the
+// previous page's next_after as after_stock_id; empty after_stock_id = first
+// page. Tunnel-guarded only, like GetAllMallListings.
+message MallCatalogPageRequest {
+    string master_db = 1;
+    string trans_db = 2;
+    string after_stock_id = 3;   // exclusive; empty = start
+    int32 limit = 4;             // default 500, max 2000
+}
+
+message MallCatalogPageResponse {
+    MallOutletCatalog outlet = 1;  // outlet meta + items of THIS page (items = page)
+    bool has_more = 2;
+    string next_after = 3;         // last stock id of this page, pass as after_stock_id
+    int32 total = 4;               // total active listings of the outlet
 }
 
 // ── Auto-publish (per outlet) ──────────────────────────────────────────
