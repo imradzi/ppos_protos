@@ -4075,6 +4075,14 @@ message OrgDependentRecord {
     string email = 8;
     string phone = 9;
     bool active = 10;
+    string address = 11;
+    string lot_no = 12;             // Lot / House No (free text)
+    string road_id = 13;            // OrgAddressOption id (kind=road)
+    string road_name = 14;          // resolved option name (read)
+    string estate_id = 15;          // OrgAddressOption id (kind=estate)
+    string estate_name = 16;        // resolved option name (read)
+    string town_id = 17;            // OrgAddressOption id (kind=town)
+    string town_name = 18;          // resolved option name (read)
 }
 
 message OrgDependentsRequest {
@@ -4543,6 +4551,7 @@ service Organization {
     rpc GetOrgManagedMembers(OrgManagedMembersRequest) returns (OrgMemberListRecord) {}
     rpc UpdateOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc SetOrgMemberStatus(OrgMemberRecord) returns (OrgMemberRecord) {}
+    rpc DeleteOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc SetOrgDependent(OrgDependentRecord) returns (OrgDependentRecord) {}
     rpc GetOrgDependents(OrgDependentsRequest) returns (OrgDependentListRecord) {}
     rpc DeleteOrgDependent(OrgDependentRecord) returns (OrgDependentRecord) {}
