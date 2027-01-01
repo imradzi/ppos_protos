@@ -4036,6 +4036,7 @@ message OrgAddressOptionRecord {
     string kind = 3;                // road|estate|town
     string name = 4;
     bool active = 5;
+    string parent_id = 6;           // town id (estate) / estate id (road); empty for town/unassigned
     string error = 99;
 }
 
