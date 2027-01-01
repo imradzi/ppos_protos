@@ -4030,6 +4030,15 @@ message MallOrderStateUpdate {
 // An organization is a dedicated outlet (AvailableDB). Member/settings data
 // lives in the outlet master DB; fees, activities, comments and activity
 // finance live in the transaction DB. The gateway exposes it under /api/org/.
+message OrgAddressOptionRecord {
+    wpObject base = 1;
+    string id = 2;
+    string kind = 3;                // road|estate|town
+    string name = 4;
+    bool active = 5;
+    string error = 99;
+}
+
 message OrgSettingsRecord {
     wpObject base = 1;
     string org_name = 2;
@@ -4048,6 +4057,8 @@ message OrgSettingsRecord {
     int64 updated_at = 15;
     string address = 16;            // organization address (Outlet Setting → Organization)
     bool listed = 17;               // show in the public organization directory
+    int32 year_start_month = 18;    // membership year start month (1 = January)
+    repeated OrgAddressOptionRecord address_options = 19;  // active Road/Estate/Town lists
 }
 
 message OrgDependentRecord {
@@ -4097,6 +4108,13 @@ message OrgMemberRecord {
     int64 due_date = 17;
     string status_note = 18;
     string manager_email = 19;      // request: login email that manages (registers) the member
+    string lot_no = 20;             // Lot / House No (free text)
+    string road_id = 21;            // OrgAddressOption id (kind=road)
+    string road_name = 22;          // resolved option name (read)
+    string estate_id = 23;          // OrgAddressOption id (kind=estate)
+    string estate_name = 24;        // resolved option name (read)
+    string town_id = 25;            // OrgAddressOption id (kind=town)
+    string town_name = 26;          // resolved option name (read)
     string error = 99;
 }
 
@@ -4107,6 +4125,9 @@ message OrgMemberListRequest {
     string fee_status = 4;
     int32 limit = 5;
     int32 offset = 6;
+    repeated string road_ids = 7;   // filter: address road option ids (any of)
+    repeated string estate_ids = 8; // filter: address estate option ids (any of)
+    repeated string town_ids = 9;   // filter: address town option ids (any of)
 }
 
 message OrgMemberListRecord {
@@ -4275,6 +4296,8 @@ message OrgDashboardRecord {
     double donations_total = 12;
     double activity_expenses_total = 13;
     repeated OrgFeePaymentRecord recent_payments = 14;
+    int32 new_members_this_year = 15;
+    int32 new_members_prev_year_same_period = 16;
 }
 
 message OrgAccountingSummaryRequest {
@@ -4495,6 +4518,8 @@ message OrgActivityFinanceRecord {
 service Organization {
     rpc GetOrgSettings(OrgSettingsRecord) returns (OrgSettingsRecord) {}
     rpc SetOrgSettings(OrgSettingsRecord) returns (OrgSettingsRecord) {}
+    rpc SaveOrgAddressOption(OrgAddressOptionRecord) returns (OrgAddressOptionRecord) {}
+    rpc DeleteOrgAddressOption(OrgAddressOptionRecord) returns (OrgAddressOptionRecord) {}
     rpc RegisterOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc GetOrgMemberByEmail(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc GetOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
