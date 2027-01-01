@@ -4040,6 +4040,14 @@ message OrgAddressOptionRecord {
     string error = 99;
 }
 
+message OrgRelationshipOptionRecord {
+    wpObject base = 1;
+    string id = 2;
+    string name = 3;                // e.g. Spouse, Child, Parent…
+    bool active = 4;
+    string error = 99;
+}
+
 message OrgSettingsRecord {
     wpObject base = 1;
     string org_name = 2;
@@ -4062,6 +4070,7 @@ message OrgSettingsRecord {
     repeated OrgAddressOptionRecord address_options = 19;  // active Road/Estate/Town lists
     string heading_image_version = 20;  // sha256[:16] of the page heading background file
     string heading_image_format = 21;   // jpg|png|webp (server-side path resolution)
+    repeated OrgRelationshipOptionRecord relationship_options = 22;  // dependent relationship list
 }
 
 message OrgDependentRecord {
@@ -4083,6 +4092,7 @@ message OrgDependentRecord {
     string estate_name = 16;        // resolved option name (read)
     string town_id = 17;            // OrgAddressOption id (kind=town)
     string town_name = 18;          // resolved option name (read)
+    string error = 99;
 }
 
 message OrgDependentsRequest {
@@ -4092,6 +4102,7 @@ message OrgDependentsRequest {
 
 message OrgDependentListRecord {
     repeated OrgDependentRecord list = 1;
+    repeated OrgRelationshipOptionRecord relationship_options = 2;
 }
 
 message OrgManagedMembersRequest {
@@ -4543,6 +4554,8 @@ service Organization {
     rpc SetOrgSettings(OrgSettingsRecord) returns (OrgSettingsRecord) {}
     rpc SaveOrgAddressOption(OrgAddressOptionRecord) returns (OrgAddressOptionRecord) {}
     rpc DeleteOrgAddressOption(OrgAddressOptionRecord) returns (OrgAddressOptionRecord) {}
+    rpc SaveOrgRelationshipOption(OrgRelationshipOptionRecord) returns (OrgRelationshipOptionRecord) {}
+    rpc DeleteOrgRelationshipOption(OrgRelationshipOptionRecord) returns (OrgRelationshipOptionRecord) {}
     rpc RegisterOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc GetOrgMemberByEmail(OrgMemberRecord) returns (OrgMemberRecord) {}
     rpc GetOrgMember(OrgMemberRecord) returns (OrgMemberRecord) {}
