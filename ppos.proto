@@ -4059,6 +4059,8 @@ message OrgSettingsRecord {
     bool listed = 17;               // show in the public organization directory
     int32 year_start_month = 18;    // membership year start month (1 = January)
     repeated OrgAddressOptionRecord address_options = 19;  // active Road/Estate/Town lists
+    string heading_image_version = 20;  // sha256[:16] of the page heading background file
+    string heading_image_format = 21;   // jpg|png|webp (server-side path resolution)
 }
 
 message OrgDependentRecord {
@@ -4345,6 +4347,18 @@ message OrgMediaUploadRequest {
     int32 thumb_height = 11;
 }
 
+// Organization page heading background image (one per outlet). `data` is only
+// set by the gateway on upload; empty `data` clears the image. `file_path` is
+// returned by GetOrgHeadingImage for the tunnel DownloadFile hop.
+message OrgHeadingImageRecord {
+    wpObject base = 1;
+    string format = 2;              // jpg|png|webp
+    bytes data = 3;                 // upload bytes (empty = clear)
+    string version = 4;             // sha256[:16], server-computed
+    string file_path = 5;           // server path (GetOrgHeadingImage only)
+    string error = 99;
+}
+
 // One Mall item attached to an Organization activity post. `store_code` is
 // the Mall outlet (mall store) code and `stock_id` the Mall stock entity id.
 message OrgActivityMallItem {
@@ -4560,6 +4574,12 @@ service Organization {
     rpc UploadOrgMedia(OrgMediaUploadRequest) returns (OrgMediaRecord) {}
     rpc DeleteOrgMedia(OrgMediaRecord) returns (OrgMediaRecord) {}
     rpc GetOrgMedia(OrgMediaRecord) returns (OrgMediaRecord) {}
+
+    // Page heading background image (one per outlet; stored in OrgImageDB and
+    // served through the gateway's public org media route). Set returns the new
+    // version (empty data clears the image); the gateway re-reads settings.
+    rpc SetOrgHeadingImage(OrgHeadingImageRecord) returns (OrgHeadingImageRecord) {}
+    rpc GetOrgHeadingImage(OrgHeadingImageRecord) returns (OrgHeadingImageRecord) {}
 
     // Public (session-less) reads: published activities + visible comments only.
     rpc GetOrgPublicInfo(OrgSettingsRecord) returns (OrgSettingsRecord) {}
