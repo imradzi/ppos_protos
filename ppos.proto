@@ -4071,6 +4071,10 @@ message OrgSettingsRecord {
     string heading_image_version = 20;  // sha256[:16] of the page heading background file
     string heading_image_format = 21;   // jpg|png|webp (server-side path resolution)
     repeated OrgRelationshipOptionRecord relationship_options = 22;  // dependent relationship list
+    bool allow_obituary = 23;       // allow the Obituary activity kind
+    bool allow_donation = 24;       // allow donation/grant revenue on activity posts
+    bool allow_expense = 25;        // allow expense recording on activity posts
+    bool allow_itinerary = 26;      // allow itinerary items on activity posts
 }
 
 message OrgDependentRecord {
@@ -4414,6 +4418,7 @@ message OrgActivityRecord {
     double longitude = 25;
     repeated OrgMediaRecord media = 26;
     repeated OrgActivityMallItem mall_items = 27;
+    repeated OrgActivityItineraryRecord itinerary = 28;
     string error = 99;
 }
 
@@ -4465,6 +4470,18 @@ message OrgActivityDetail {
     string message = 2;
     OrgActivityRecord activity = 3;
     repeated OrgActivityCommentRecord comments = 4;
+}
+
+message OrgActivityItineraryRecord {
+    wpObject base = 1;
+    string id = 2;
+    string activity_id = 3;
+    int64 date = 4;                 // epoch ms at local midnight of the itinerary day
+    string start_time = 5;          // HH:MM (24h, optional)
+    string end_time = 6;            // HH:MM (24h, optional; >= start_time when both set)
+    string title = 7;
+    string notes = 8;
+    string error = 99;
 }
 
 message OrgActivityRevenueRecord {
@@ -4547,6 +4564,7 @@ message OrgActivityFinanceRecord {
     double total_expense_records = 10;
     double total_purchases = 11;
     double total_expenses = 12;
+    repeated OrgActivityItineraryRecord itinerary = 13;
 }
 
 service Organization {
@@ -4614,6 +4632,8 @@ service Organization {
     rpc DeleteOrgActivityRevenue(OrgActivityRevenueRecord) returns (OrgActivityRevenueRecord) {}
     rpc SaveOrgActivityExpense(OrgActivityExpenseRecord) returns (OrgActivityExpenseRecord) {}
     rpc DeleteOrgActivityExpense(OrgActivityExpenseRecord) returns (OrgActivityExpenseRecord) {}
+    rpc SaveOrgActivityItinerary(OrgActivityItineraryRecord) returns (OrgActivityItineraryRecord) {}
+    rpc DeleteOrgActivityItinerary(OrgActivityItineraryRecord) returns (OrgActivityItineraryRecord) {}
     rpc GetOrgActivityFinance(OrgActivityFinanceRequest) returns (OrgActivityFinanceRecord) {}
     rpc LinkOrgActivityRecord(OrgActivityLinkRequest) returns (OrgActivityLinkRecord) {}
     rpc UnlinkOrgActivityRecord(OrgActivityLinkRequest) returns (OrgActivityLinkRecord) {}
